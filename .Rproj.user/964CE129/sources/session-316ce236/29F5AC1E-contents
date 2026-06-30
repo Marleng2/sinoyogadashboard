@@ -1,0 +1,137 @@
+---
+title: "Sino Yoga YouTube Performance Dashboard"
+author: "Marlen Garcia"
+format:
+  dashboard:
+    orientation: rows
+---
+
+# Project 1
+
+## Load libraries and data
+
+```{r}
+
+# Load libraries
+library(tidyverse)
+library(readxl)
+library(lubridate)
+library(scales)
+
+# Load and clean data 
+yoga <- read_excel("lifetime download.xlsx",
+                   sheet = "Table data") %>%
+  filter(`Video title 2` != "TOTALS") %>%
+  mutate(
+    publish_date = mdy(`Video publish time`),
+    content_type = case_when(
+      str_detect(`Video Title`, "Foundation|Basic Class") ~ "Foundation Class",
+      str_detect(`Video Title`, "Annual|Thanksgiving") ~ "Annual Event",
+      str_detect(`Video Title`, "21-Day|Conditioning Camp") ~ "21-Day Camp",
+      str_detect(`Video Title`, "Live|stream") ~ "Live Stream",
+      TRUE ~ "Other"
+    )
+  )
+```
+
+## Create KPI cards 
+
+```{r}
+total_views <- sum(yoga$Views, na.rm = TRUE)
+total_subscribers <- sum(yoga$Subscribers, na.rm = TRUE)
+total_watch_time <- sum(yoga$`Watch time (hours)`, na.rm = TRUE)
+total_shares <- sum(yoga$Shares, na.rm = TRUE)
+```
+
+## Views by content type 
+
+```{r}
+
+yoga %>%
+  group_by(content_type) %>%
+  summarise(total_views = sum(Views, na.rm = TRUE)) %>%
+  ggplot(aes(x = reorder(content_type, total_views), y = total_views)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Total Views by Content Type",
+    x = "Content Type",
+    y = "Total Views"
+  ) +
+  scale_y_continuous(labels = comma)
+```
+
+## Subcribers gained by content type 
+
+```{r}
+
+yoga %>%
+  group_by(content_type) %>%
+  summarise(total_subscribers = sum(Subscribers, na.rm = TRUE)) %>%
+  ggplot(aes(x = reorder(content_type, total_subscribers), y = total_subscribers)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Subscribers Gained by Content Type",
+    x = "Content Type",
+    y = "Subscribers Gained"
+  ) +
+  scale_y_continuous(labels = comma)
+```
+
+## Top 10 videos by views 
+
+```{r}
+ 
+yoga %>%
+  arrange(desc(Views)) %>%
+  slice_head(n = 10) %>%
+  ggplot(aes(x = reorder(`Video Title`, Views), y = Views)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Top 10 Sino Yoga Videos by Views",
+    x = "Video Title",
+    y = "Views"
+  ) +
+  scale_y_continuous(labels = comma)
+```
+
+## CTR vs views scatterplot 
+
+```{r}
+
+yoga %>%
+  ggplot(aes(
+    x = `Impressions click-through rate (%)`,
+    y = Views,
+    size = Subscribers
+  )) +
+  geom_point(alpha = 0.6) +
+  labs(
+    title = "Click-Through Rate vs Views",
+    x = "Impressions Click-Through Rate (%)",
+    y = "Views",
+    size = "Subscribers"
+  ) +
+  scale_y_continuous(labels = comma)
+```
+
+## Publish date trend of views 
+
+```{r}
+
+yoga %>%
+  filter(!is.na(publish_date)) %>%
+  group_by(publish_date) %>%
+  summarise(total_views = sum(Views, na.rm = TRUE)) %>%
+  ggplot(aes(x = publish_date, y = total_views)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Views by Publish Date",
+    x = "Publish Date",
+    y = "Total Views"
+  ) +
+  scale_y_continuous(labels = comma)
+```
